@@ -154,6 +154,43 @@ abstract class AbstractContextTest extends AsyncTestCase
         $context->send(1);
     }
 
+    public function testFatalErrorOnReceive(): void
+    {
+        $this->setTimeout(5);
+
+        $context = $this->createContext(__DIR__ . "/Fixtures/fatal-error-process.php");
+
+        // Data sent before the fatal error is not lost.
+        self::assertSame('before', $context->receive());
+
+        $this->expectException(ContextException::class);
+
+        $context->receive();
+    }
+
+    public function testFatalErrorOnJoin(): void
+    {
+        $this->setTimeout(5);
+
+        $this->expectException(ContextException::class);
+        $this->expectExceptionMessage('Failed to receive result');
+
+        $context = $this->createContext(__DIR__ . "/Fixtures/fatal-error-process.php");
+        $context->join();
+    }
+
+    public function testJoinAfterExit(): void
+    {
+        $context = $this->createContext([
+            __DIR__ . "/Fixtures/test-process.php",
+            "Test",
+        ]);
+
+        delay(1); // Give the context time to exit.
+
+        self::assertSame("Test", $context->join());
+    }
+
     public function testCancelJoin(): void
     {
         $this->setTimeout(2);

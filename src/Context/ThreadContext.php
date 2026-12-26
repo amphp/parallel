@@ -154,8 +154,16 @@ final class ThreadContext extends AbstractContext
         parent::__construct($ipcChannel, $resultChannel);
 
         $exited = &$this->exited;
-        $this->hub->add($this->id, $future)->finally(static function () use (&$exited): void {
+        $this->hub->add($this->id, $future)->finally(static function () use (&$exited, $runtime): void {
             $exited = true;
+
+            // After a fatal error, the thread keeps its sockets open until the runtime is closed, so a pending
+            // receive() or join() would never end. Data sent before the error can still be read.
+            try {
+                $runtime->close();
+            } catch (Closed) {
+                // Already closed or killed.
+            }
         });
 
         $pid = \getmypid();
