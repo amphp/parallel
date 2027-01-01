@@ -213,7 +213,7 @@ final class ContextWorker implements Worker
             }
 
             // Wait for pending tasks to finish.
-            Future\awaitAll(\array_map(static fn (DeferredFuture $deferred) => $deferred->getFuture(), $this->jobQueue));
+            Future\awaitAll(\array_map(static fn (DeferredFuture $deferred) => $deferred->getFuture(), \array_values($this->jobQueue)));
 
             try {
                 $this->context->send(null); // End loop in task runner.
