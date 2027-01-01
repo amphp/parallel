@@ -51,6 +51,29 @@ class SocketIpcHubTest extends AsyncTestCase
         self::assertSame($this->server->getAddress()->toString(), $client->getLocalAddress()->toString());
     }
 
+    public function testCloseWithPendingAccept(): void
+    {
+        EventLoop::defer($this->ipcHub->close(...));
+
+        $this->expectException(Socket\SocketException::class);
+        $this->expectExceptionMessage('closed before');
+        $this->ipcHub->accept($this->ipcHub->generateKey());
+    }
+
+    public function testCloseAfterServerClosedWithPendingAccept(): void
+    {
+        EventLoop::defer($this->server->close(...));
+
+        try {
+            $this->ipcHub->accept($this->ipcHub->generateKey());
+            self::fail('Expected the pending accept to fail');
+        } catch (Socket\SocketException $exception) {
+            self::assertStringContainsString('closed before', $exception->getMessage());
+        }
+
+        $this->ipcHub->close();
+    }
+
     public function testCancelledAcceptAndCloseServer(): void
     {
         $deferredCancellation = new DeferredCancellation();
