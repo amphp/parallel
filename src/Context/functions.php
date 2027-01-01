@@ -45,14 +45,22 @@ function contextFactory(?ContextFactory $factory = null): ContextFactory
  */
 function flattenThrowableBacktrace(\Throwable $exception): array
 {
-    return \array_map(function (array $call): array {
+    $trace = [];
+    foreach ($exception->getTrace() as $index => $call) {
         /** @psalm-suppress InvalidArrayOffset */
         unset($call['object']);
-        $call['args'] = \array_map(flattenArgument(...), $call['args'] ?? []);
+        $args = [];
+        foreach ($call['args'] ?? [] as $key => $arg) {
+            $args[$key] = flattenArgument($arg);
+        }
+        $call['args'] = $args;
 
         /** @var FlattenedTraceEntry $call */
-        return $call;
-    }, $exception->getTrace());
+        $trace[$index] = $call;
+    }
+
+    /** @var list<FlattenedTraceEntry> $trace */
+    return $trace;
 }
 
 /**
