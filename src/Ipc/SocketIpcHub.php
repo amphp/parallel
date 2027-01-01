@@ -72,6 +72,7 @@ final class SocketIpcHub implements IpcHub
                     foreach ($waitingByKey as $deferred) {
                         $deferred->error($exception);
                     }
+                    $waitingByKey = [];
                     return;
                 }
 
@@ -118,6 +119,7 @@ final class SocketIpcHub implements IpcHub
         foreach ($this->waitingByKey as $deferred) {
             $deferred->error($exception);
         }
+        $this->waitingByKey = [];
     }
 
     #[\Override]
