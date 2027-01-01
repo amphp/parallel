@@ -22,14 +22,14 @@ final class JobChannel implements Channel
     use ForbidCloning;
     use ForbidSerialization;
 
-    private readonly DeferredFuture $onClose;
+    private ?DeferredFuture $onClose = null;
+    private bool $closed = false;
 
     public function __construct(
         private readonly string $id,
         private readonly Channel $channel,
         private readonly ConcurrentIterator $iterator,
     ) {
-        $this->onClose = new DeferredFuture();
     }
 
     public function __destruct()
@@ -40,7 +40,7 @@ final class JobChannel implements Channel
     #[\Override]
     public function send(mixed $data): void
     {
-        if ($this->onClose->isComplete()) {
+        if ($this->closed) {
             throw new ChannelException('Channel has already been closed.');
         }
 
@@ -63,20 +63,28 @@ final class JobChannel implements Channel
     {
         $this->iterator->dispose();
 
-        if (!$this->onClose->isComplete()) {
-            $this->onClose->complete();
+        if (!$this->closed) {
+            $this->closed = true;
+            $this->onClose?->complete();
         }
     }
 
     #[\Override]
     public function isClosed(): bool
     {
-        return $this->channel->isClosed() || $this->onClose->isComplete();
+        return $this->channel->isClosed() || $this->closed;
     }
 
     #[\Override]
     public function onClose(\Closure $onClose): void
     {
+        if (!$this->onClose) {
+            $this->onClose = new DeferredFuture();
+            if ($this->closed) {
+                $this->onClose->complete();
+            }
+        }
+
         $this->onClose->getFuture()->finally($onClose);
     }
 }
