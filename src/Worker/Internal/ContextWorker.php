@@ -54,15 +54,14 @@ final class ContextWorker implements Worker
     {
         $jobQueue = &$this->jobQueue;
         $queues = &$this->queues;
-        /** @psalm-suppress UndefinedVariable $onReceive is defined here. */
-        $this->onReceive = $onReceive = static function (
+        $this->onReceive = static function (
             ?\Throwable $exception,
-            ?Internal\JobPacket $data
+            ?Internal\JobPacket $data,
+            \Closure $onReceive,
         ) use (
             $context,
             &$jobQueue,
             &$queues,
-            &$onReceive,
         ): void {
             if (!$data) {
                 $exception ??= new WorkerException("Unexpected error in worker");
@@ -111,17 +110,17 @@ final class ContextWorker implements Worker
         };
     }
 
-    private static function receive(Context $context, callable $onReceive): void
+    private static function receive(Context $context, \Closure $onReceive): void
     {
         EventLoop::queue(static function () use ($context, $onReceive): void {
             try {
                 $received = $context->receive();
             } catch (\Throwable $exception) {
-                $onReceive($exception, null);
+                $onReceive($exception, null, $onReceive);
                 return;
             }
 
-            $onReceive(null, $received);
+            $onReceive(null, $received, $onReceive);
         });
     }
 
