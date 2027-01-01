@@ -7,7 +7,6 @@ use Amp\Cancellation;
 use Amp\DeferredFuture;
 use Amp\ForbidCloning;
 use Amp\ForbidSerialization;
-use Amp\NullCancellation;
 use Amp\Socket;
 use Amp\Socket\ResourceSocket;
 use Amp\Socket\SocketAddressType;
@@ -172,9 +171,11 @@ final class SocketIpcHub implements IpcHub
             $this->queued = true;
         }
 
-        $cancellation ??= new NullCancellation();
-
         $this->waitingByKey[$key] = $deferred = new DeferredFuture();
+
+        if ($cancellation === null) {
+            return $deferred->getFuture()->await();
+        }
 
         $waitingByKey = &$this->waitingByKey;
         $cancellationId = $cancellation->subscribe(static function () use (&$waitingByKey, $key): void {

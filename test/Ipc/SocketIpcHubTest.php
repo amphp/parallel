@@ -25,6 +25,17 @@ class SocketIpcHubTest extends AsyncTestCase
         $this->ipcHub = new SocketIpcHub($this->server);
     }
 
+    public function testAcceptWithoutCancellation(): void
+    {
+        $key = $this->ipcHub->generateKey();
+        $accept = async(fn () => $this->ipcHub->accept($key));
+
+        $client = Socket\connect($this->server->getAddress());
+        $client->write($key);
+
+        self::assertSame($client->getLocalAddress()->toString(), $accept->await()->getRemoteAddress()->toString());
+    }
+
     public function testAcceptAfterCancel(): void
     {
         $key = $this->ipcHub->generateKey();
