@@ -80,12 +80,14 @@ return static function (Channel $channel) use ($argc, $argv): int {
                     $channel->send(new Internal\TaskFailure($id, $exception));
                 }
             });
+            unset($data);
             continue;
         }
 
         // Channel message.
         if ($data instanceof Internal\JobMessage) {
             ($queues[$data->getId()] ?? null)?->pushAsync($data->getMessage())->ignore();
+            unset($data);
             continue;
         }
 
